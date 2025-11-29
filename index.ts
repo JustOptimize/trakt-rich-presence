@@ -5,7 +5,6 @@
  */
 
 import { definePluginSettings } from "@api/Settings";
-import { EquicordDevs } from "@utils/constants";
 import { Logger } from "@utils/Logger";
 import definePlugin, { OptionType } from "@utils/types";
 import { Activity } from "@vencord/discord-types";
@@ -566,7 +565,7 @@ async function updatePresence() {
             FluxDispatcher.dispatch({
                 type: "LOCAL_ACTIVITY_UPDATE",
                 activity: null,
-                socketId: "equicord-trakt",
+                socketId: "TraktRichPresence",
                 platform: "desktop",
             });
             return;
@@ -577,7 +576,7 @@ async function updatePresence() {
             FluxDispatcher.dispatch({
                 type: "LOCAL_ACTIVITY_UPDATE",
                 activity: null,
-                socketId: "equicord-trakt",
+                socketId: "TraktRichPresence",
                 platform: "desktop",
             });
             return;
@@ -589,7 +588,7 @@ async function updatePresence() {
             FluxDispatcher.dispatch({
                 type: "LOCAL_ACTIVITY_UPDATE",
                 activity: null,
-                socketId: "equicord-trakt",
+                socketId: "TraktRichPresence",
                 platform: "desktop",
             });
             return;
@@ -619,7 +618,7 @@ async function updatePresence() {
             FluxDispatcher.dispatch({
                 type: "LOCAL_ACTIVITY_UPDATE",
                 activity: null,
-                socketId: "equicord-trakt",
+                socketId: "TraktRichPresence",
                 platform: "desktop",
             });
             return;
@@ -655,14 +654,17 @@ async function updatePresence() {
     FluxDispatcher.dispatch({
         type: "LOCAL_ACTIVITY_UPDATE",
         activity,
-        socketId: "equicord-trakt",
+        socketId: "TraktRichPresence",
     } as any);
 }
 
 export default definePlugin({
     name: "TraktRichPresence",
     description: "Sets a Discord rich presence based on your current Trakt watching status.",
-    authors: [EquicordDevs.Oggetto],
+    authors: [{
+        name: "Oggetto",
+        id: 619203349954166804n
+    }],
     settings,
     settingsAboutComponent: OAuthSettingsComponent,
 
@@ -686,7 +688,7 @@ export default definePlugin({
         FluxDispatcher.dispatch({
             type: "LOCAL_ACTIVITY_UPDATE",
             activity: null,
-            socketId: "equicord-trakt",
+            socketId: "TraktRichPresence",
             platform: "desktop",
         });
     },
