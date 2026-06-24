@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
+import { showNotice } from "@api/Notices";
 import { definePluginSettings } from "@api/Settings";
 import { Logger } from "@utils/Logger";
 import definePlugin, { OptionType } from "@utils/types";
@@ -40,6 +41,10 @@ const settings = definePluginSettings({
     traktRefreshToken: {
         type: OptionType.STRING,
         description: "Trakt OAuth refresh token (set automatically when using OAuth)",
+    },
+    traktAccessTokenExpiresAt: {
+        type: OptionType.STRING,
+        description: "UNIX timestamp when access token expires (set automatically)",
     },
     traktRefreshTokenExpiresAt: {
         type: OptionType.STRING,
@@ -118,6 +123,7 @@ interface TraktAccessTokenResponse {
 }
 
 let interval: number | null = null;
+let unauthorizedNoticeShown = false;
 const imageCache = new Map<string, string>();
 
 async function getApplicationAsset(key: string): Promise<string> {
@@ -127,11 +133,30 @@ async function getApplicationAsset(key: string): Promise<string> {
 const OAUTH_REDIRECT_URI = "urn:ietf:wg:oauth:2.0:oob";
 const THREE_MONTHS_SECONDS = 60 * 60 * 24 * 30 * 3;
 
-async function fetchJson<T>(url: string, init?: RequestInit): Promise<T | null> {
+function handleUnauthorized() {
+    if (unauthorizedNoticeShown) return;
+    unauthorizedNoticeShown = true;
+    showNotice(
+        "Trakt: Access token is invalid or expired. Re-authorize to restore your presence.",
+        "Re-authorize",
+        () => {
+            unauthorizedNoticeShown = false;
+            authorizeApp();
+        }
+    );
+}
+
+async function fetchJson<T>(url: string, init?: RequestInit, on401?: () => void): Promise<T | null> {
     try {
         const res = await fetch(url, init);
         // 204 No Content is expected for "not watching"; just return null silently
         if (res.status === 204 && url.includes("/watching")) {
+            return null;
+        }
+
+        if (res.status === 401) {
+            logger.warn("HTTP 401 for", url);
+            on401?.();
             return null;
         }
 
@@ -170,7 +195,7 @@ async function getWatching(): Promise<TraktWatchingResponse | null> {
     };
     if (cfg.traktAccessToken) headers.Authorization = `Bearer ${cfg.traktAccessToken}`;
 
-    return fetchJson<TraktWatchingResponse>(url, { headers });
+    return fetchJson<TraktWatchingResponse>(url, { headers }, handleUnauthorized);
 }
 
 interface TraktHistoryItem {
@@ -204,7 +229,7 @@ function getNowSeconds(): number {
     return Math.floor(Date.now() / 1000);
 }
 
-function checkOAuth() {
+async function checkOAuth() {
     const cfg = settings.store as any;
 
     if (!cfg.enableOAuth) return;
@@ -226,8 +251,11 @@ function checkOAuth() {
         return;
     }
 
+    const accessExpiresAt = cfg.traktAccessTokenExpiresAt ? Number(cfg.traktAccessTokenExpiresAt) : 0;
+    if (now < accessExpiresAt - 300) return;
+
     logger.info("Refreshing Trakt access token using refresh token");
-    exchangeRefreshTokenForAccessToken();
+    await exchangeRefreshTokenForAccessToken();
 }
 
 export async function authorizeApp() {
@@ -278,7 +306,10 @@ export async function exchangeCodeForAccessToken(code: string) {
 
     cfg.traktAccessToken = res.access_token;
     cfg.traktRefreshToken = res.refresh_token;
+    cfg.traktAccessTokenExpiresAt = String(res.created_at + res.expires_in);
     cfg.traktRefreshTokenExpiresAt = String(refreshExpiresAt);
+
+    unauthorizedNoticeShown = false;
 
     logger.info("Stored Trakt OAuth access & refresh tokens.");
 }
@@ -325,7 +356,10 @@ async function exchangeRefreshTokenForAccessToken() {
 
     cfg.traktAccessToken = res.access_token;
     cfg.traktRefreshToken = res.refresh_token;
+    cfg.traktAccessTokenExpiresAt = String(res.created_at + res.expires_in);
     cfg.traktRefreshTokenExpiresAt = String(refreshExpiresAt);
+
+    unauthorizedNoticeShown = false;
 
     logger.info("Successfully refreshed Trakt OAuth access token.");
 }
@@ -668,10 +702,10 @@ export default definePlugin({
     settings,
     settingsAboutComponent: OAuthSettingsComponent,
 
-    start() {
+    async start() {
         const cfg = settings.store;
         if (cfg.enableOAuth) {
-            checkOAuth();
+            await checkOAuth();
         }
         const intervalMs = (cfg.pollingInterval || 15) * 1000;
 
@@ -684,6 +718,8 @@ export default definePlugin({
             window.clearInterval(interval);
             interval = null;
         }
+
+        unauthorizedNoticeShown = false;
 
         FluxDispatcher.dispatch({
             type: "LOCAL_ACTIVITY_UPDATE",
