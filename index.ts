@@ -10,7 +10,10 @@ import { Logger } from "@utils/Logger";
 import definePlugin, { OptionType } from "@utils/types";
 import { Activity } from "@vencord/discord-types";
 import { ActivityType } from "@vencord/discord-types/enums";
-import { ApplicationAssetUtils, FluxDispatcher, Forms, React, TextInput } from "@webpack/common";
+import { Divider } from "@components/Divider";
+import { Heading } from "@components/Heading";
+import { Paragraph } from "@components/Paragraph";
+import { ApplicationAssetUtils, FluxDispatcher, React, TextInput } from "@webpack/common";
 
 const logger = new Logger("TraktUserPlugin");
 
@@ -382,40 +385,41 @@ const OAuthSettingsComponent = () => {
     };
 
     return React.createElement(
-        Forms.FormSection,
-        { title: "Trakt OAuth" },
+        "section",
+        null,
+        React.createElement(Heading, null, "Trakt OAuth"),
         React.createElement(
-            Forms.FormText,
+            Paragraph,
             null,
             "1. Fill in your Trakt Client ID, Client Secret and Username above."
         ),
         React.createElement(
-            Forms.FormText,
+            Paragraph,
             null,
             '2. Click "Open Trakt auth page" and approve access.'
         ),
         React.createElement(
-            Forms.FormText,
+            Paragraph,
             null,
             '3. Paste the shown code here and click "Exchange code".'
         ),
-        React.createElement(Forms.FormDivider, null),
+        React.createElement(Divider, null),
         React.createElement(
-            Forms.FormText,
+            Paragraph,
             {
                 onClick: handleOpenAuth,
                 style: { cursor: "pointer", color: "var(--text-link)" },
             } as any,
             "Open Trakt auth page"
         ),
-        React.createElement(Forms.FormDivider, null),
+        React.createElement(Divider, null),
         React.createElement(TextInput, {
             value: code,
             onChange: setCode,
             placeholder: "Paste Trakt authorization code",
         }),
         React.createElement(
-            Forms.FormText,
+            Paragraph,
             {
                 onClick: handleSubmitCode,
                 style: {
@@ -426,9 +430,9 @@ const OAuthSettingsComponent = () => {
             } as any,
             "Exchange code"
         ),
-        React.createElement(Forms.FormDivider, null),
+        React.createElement(Divider, null),
         React.createElement(
-            Forms.FormText,
+            Paragraph,
             {
                 onClick: () => {
                     if (!hasTokens) return;
